@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Email Verifier Pro</title>
+<style>
+:root {
+    --primary: #6366f1;
+    --accent: #a855f7;
+    --bg: #f8fafc;
+    --card-bg: #ffffff;
+    --text-main: #0f172a;
+    --text-muted: #64748b;
+    --border: #e2e8f0;
+    --success: #22c55e;
+    --warning: #f59e0b;
+    --error: #ef4444;
+}
+body {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    background-color: var(--bg);
+    color: var(--text-main);
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+.header-bg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 300px;
+    background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
+    clip-path: ellipse(100% 70% at 50% 30%);
+    z-index: -1;
+}
+.container {
+    max-width: 650px;
+    width: 100%;
+    margin-top: 60px;
+    padding: 0 20px;
+}
+header h1 {
+    color: white;
+    font-size: 32px;
+    font-weight: 800;
+    text-align: center;
+    margin-bottom: 8px;
+}
+header p {
+    color: rgba(255,255,255,0.9);
+    text-align: center;
+    margin-bottom: 40px;
+}
+#drop-zone {
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(10px);
+    border: 2px dashed var(--primary);
+    border-radius: 20px;
+    padding: 50px 30px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1);
+}
+#drop-zone:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1);
+}
+.upload-icon-circle {
+    width: 60px;
+    height: 60px;
+    background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 20px;
+    color: white;
+    font-size: 24px;
+    font-weight: bold;
+}
+.job-block {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+    margin-top: 24px;
+    border-left: 5px solid var(--primary);
+}
+.job-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+}
+.file-name { font-weight: 700; }
+.progress-container {
+    height: 12px;
+    background: #f1f5f9;
+    border-radius: 999px;
+    overflow: hidden;
+    margin: 12px 0;
+}
+.progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--primary) 0%, var(--accent) 100%);
+    width: 0%;
+    transition: width 0.5s ease;
+}
+.status-badge {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    background: #eef2ff;
+    color: var(--primary);
+}
+.log-line {
+    font-size: 12px;
+    color: var(--text-muted);
+    background: #f8fafc;
+    padding: 8px;
+    border-radius: 8px;
+    margin: 10px 0;
+    border: 1px solid #f1f5f9;
+}
+.actions {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-top: 15px;
+}
+.download-btn {
+    text-decoration: none;
+    text-align: center;
+    padding: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    color: var(--text-main);
+    transition: 0.2s;
+}
+.download-btn:hover { border-color: var(--primary); color: var(--primary); }
+.download-btn.valid { color: var(--success); border-color: #dcfce7; }
+.download-btn.risky { color: var(--warning); border-color: #fef3c7; }
+.cancel-btn { color: var(--error); cursor: pointer; }
+footer { margin: 40px 0; text-align: center; color: var(--text-muted); font-size: 14px; }
+footer a { color: var(--text-main); font-weight: 700; text-decoration: none; border-bottom: 2px solid var(--primary); }
+</style>
+</head>
+<body>
+
+<div class="header-bg"></div>
+
+<div class="container">
+<header>
+    <h1>Email Verifier</h1>
+    <p>Verify leads instantly with our high-precision scanner.</p>
+</header>
+
+<div id="drop-zone">
+    <div class="upload-icon-circle">↑</div>
+    <div style="font-weight:700; font-size:18px; margin-bottom:5px;">Upload CSV</div>
+    <div style="color: var(--text-muted); font-size:14px;">Drag your lead list here or click to browse</div>
+</div>
+
+<input type="file" id="file-input" accept=".csv" style="display:none;">
+<div id="jobs"></div>
+
+<footer>
+Boost your sales with <a href="https://www.alxberman.com" target="_blank"><b>Linkamber</b></a>
+</footer>
+</div>
+
+<script>
+const API_KEY = "1122334455667788";// <-- Must match backend
+const dropZone = document.getElementById('drop-zone');
+const fileInput = document.getElementById('file-input');
+const jobsContainer = document.getElementById('jobs');
+let jobList = JSON.parse(localStorage.getItem('verifier-jobs') || '[]');
+
+jobList.forEach(({ job_id, fileName }) => createJobBlock(job_id, fileName));
+
+dropZone.addEventListener('click', () => fileInput.click());
+fileInput.addEventListener('change', () => handleFile(fileInput.files[0]));
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.style.borderColor = "#a855f7"; });
+dropZone.addEventListener('dragleave', () => { dropZone.style.borderColor = "#6366f1"; });
+dropZone.addEventListener('drop', e => { e.preventDefault(); handleFile(e.dataTransfer.files[0]); });
+
+function handleFile(file) {
+    if (!file) return;
+    const formData = new FormData();
+    formData.append('file', file);
+    
+    fetch('http://localhost:5050/verify', { 
+        method:'POST', 
+        body: formData, 
+        headers: {"x-api-key": API_KEY} 
+    })
+    .then(res => {
+        if (!res.ok) throw new Error('Unauthorized or Server Error');
+        return res.json();
+    })
+    .then(({ job_id }) => {
+        if (job_id) {
+            jobList.push({ job_id, fileName: file.name });
+            localStorage.setItem('verifier-jobs', JSON.stringify(jobList));
+            createJobBlock(job_id, file.name);
+        }
+    })
+    .catch(err => {
+        alert("Upload Failed: " + err.message);
+        console.error(err);
+    });
+}
+
+function createJobBlock(job_id, fileName){
+    const block = document.createElement('div');
+    block.className = 'job-block';
+    block.innerHTML = `
+        <div class="job-header">
+            <span class="file-name">${fileName}</span>
+            <span class="status-badge">QUEUED</span>
+        </div>
+        <div class="progress-container"><div class="progress-bar"></div></div>
+        <div class="log-line">Connecting to verification server...</div>
+        <div class="actions"><span class="cancel-btn">Cancel Task</span></div>
+    `;
+    jobsContainer.prepend(block);
+
+    const bar = block.querySelector('.progress-bar');
+    const badge = block.querySelector('.status-badge');
+    const logLine = block.querySelector('.log-line');
+    const actions = block.querySelector('.actions');
+    let completed = false;
+
+    const poll = setInterval(() => {
+        fetch(`http://localhost:5050/progress?job_id=${job_id}`, { headers: {"x-api-key": API_KEY} })
+            .then(res => res.json())
+            .then(data => {
+                bar.style.width = `${data.percent}%`;
+                badge.innerText = `${Math.round(data.percent)}% COMPLETE`;
+                if(data.percent>=100 && !completed){
+                    completed=true;
+                    clearInterval(poll);
+                    badge.innerText="FINISHED";
+                    badge.style.background="#dcfce7";
+                    badge.style.color="#166534";
+                    renderDownloads(actions, job_id);
+                }
+            });
+
+        fetch(`http://localhost:5050/log?job_id=${job_id}`, { headers: {"x-api-key": API_KEY} })
+            .then(res=>res.text())
+            .then(text => { if(text) logLine.innerText = text.replace(/^\[\d+%\] /,''); });
+    }, 1500);
+
+    actions.querySelector('.cancel-btn').addEventListener('click', ()=>{
+        fetch(`http://localhost:5050/cancel?job_id=${job_id}`, { method:"POST", headers:{"x-api-key":API_KEY} });
+    });
+}
+
+function renderDownloads(container, job_id){
+    container.innerHTML=`
+        <button class="download-btn" onclick="downloadCSV('${job_id}','all')">Download All</button>
+        <button class="download-btn valid" onclick="downloadCSV('${job_id}','valid')">Valid Only</button>
+        <button class="download-btn risky" onclick="downloadCSV('${job_id}','risky')">Risky Only</button>
+        <button class="download-btn" onclick="downloadCSV('${job_id}','risky_invalid')">Risky + Invalid</button>
+    `;
+}
+
+async function downloadCSV(job_id, type){
+    const res = await fetch(`http://localhost:5050/download?job_id=${job_id}&type=${type}`, { headers: {"x-api-key":API_KEY} });
+    const blob = await res.blob();
+    const link = document.createElement('a');
+    link.href = window.URL.createObjectURL(blob);
+    link.download = `${type}-download.csv`;
+    link.click();
+}
+
+</script>
+</body>
+</html>
